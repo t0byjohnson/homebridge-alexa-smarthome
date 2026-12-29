@@ -34,6 +34,10 @@ import { extractRangeFeatures } from '../domain/alexa/save-device-capabilities';
 import SetDeviceStateResponse, {
   validateSetStateSuccessful,
 } from '../domain/alexa/set-device-state.js';
+import {
+  SetEndpointFeaturesResponse,
+  validateSetEndpointFeaturesSuccessful,
+} from '../domain/alexa/set-endpoint-features';
 import DeviceStore from '../store/device-store';
 import { PluginLogger } from '../util/plugin-logger';
 import {
@@ -185,10 +189,23 @@ export class AlexaApiWrapper {
               ),
               TE.map((_) => extractStates(_.data.endpoint.features)),
               TE.map((states) => {
+                const mergedStates = this.deviceStore.mergeStates(
+                  device.id,
+                  states,
+                );
+                if (mergedStates.length > states.length) {
+                  this.log.debug(
+                    `${
+                      device.displayName
+                    } ::: Alexa returned a partial state response; retaining ${
+                      mergedStates.length - states.length
+                    } cached state(s)`,
+                  )();
+                }
                 this.deviceStore.updateCache([device.id], {
-                  [device.id]: O.of(states.map(E.right)),
+                  [device.id]: O.of(mergedStates.map(E.right)),
                 });
-                return [false, states] as [boolean, CapabilityState[]];
+                return [false, mergedStates] as [boolean, CapabilityState[]];
               }),
             ),
           () =>
@@ -231,9 +248,12 @@ export class AlexaApiWrapper {
     return pipe(
       TE.tryCatch(
         () =>
-          this.executeGraphQlQuery<EndpointStateResponse>(SetEndpointFeatures, {
-            featureControlRequests: [request],
-          }),
+          this.executeGraphQlQuery<SetEndpointFeaturesResponse>(
+            SetEndpointFeatures,
+            {
+              featureControlRequests: [request],
+            },
+          ),
         (reason) =>
           new HttpError(
             `Error setting smart home device state. Reason: ${
@@ -241,6 +261,7 @@ export class AlexaApiWrapper {
             }`,
           ),
       ),
+      TE.flatMapEither(validateSetEndpointFeaturesSuccessful),
       TE.map(constVoid),
     );
   }

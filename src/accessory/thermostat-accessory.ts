@@ -374,7 +374,10 @@ export default class ThermostatAccessory extends BaseAccessory {
         'setTargetSetpoint',
         {
           targetSetpoint: {
-            value: newTemp.toString(10),
+            // Alexa's GraphQL API expects a numeric setpoint. Sending a
+            // string makes the mutation fail with BAD_REQUEST while the
+            // HomeKit characteristic is still updated optimistically.
+            value: newTemp,
             scale: units,
           },
         },
@@ -454,11 +457,11 @@ export default class ThermostatAccessory extends BaseAccessory {
         'setTargetSetpoint',
         {
           lowerSetpoint: {
-            value: heatTemp.value.toString(10),
+            value: heatTemp.value,
             scale: units,
           },
           upperSetpoint: {
-            value: newCoolTemp.toString(10),
+            value: newCoolTemp,
             scale: units,
           },
         },
@@ -538,11 +541,11 @@ export default class ThermostatAccessory extends BaseAccessory {
         'setTargetSetpoint',
         {
           lowerSetpoint: {
-            value: newHeatTemp.toString(10),
+            value: newHeatTemp,
             scale: units,
           },
           upperSetpoint: {
-            value: coolTemp.value.toString(10),
+            value: coolTemp.value,
             scale: units,
           },
         },

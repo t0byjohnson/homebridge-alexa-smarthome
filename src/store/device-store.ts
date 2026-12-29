@@ -82,6 +82,21 @@ export default class DeviceStore {
     );
   }
 
+  /**
+   * Alexa occasionally returns only part of a device's feature state. Keep
+   * the last known value for omitted features so a transient partial response
+   * does not turn into `State not available` errors in Homebridge.
+   */
+  mergeStates(deviceId: string, incomingStates: CapabilityState[]) {
+    const states = this.getCacheStatesForDevice(deviceId);
+    const stateKey = (state: CapabilityState) =>
+      `${state.featureName}|${state.name ?? ''}|${state.instance ?? ''}`;
+    const merged = new Map(states.map((state) => [stateKey(state), state]));
+
+    incomingStates.forEach((state) => merged.set(stateKey(state), state));
+    return Array.from(merged.values());
+  }
+
   updateCache(
     deviceIds: string[],
     statesByDevice: CapabilityStatesByDevice,
