@@ -8,7 +8,7 @@
   "homepage": "https://github.com/joeyhage/homebridge-alexa-smarthome#readme",
   "repository": {
     "type": "git",
-    "url": "git://github.com/joeyhage/homebridge-alexa-smarthome.git"
+    "url": "git+https://github.com/t0byjohnson/homebridge-alexa-smarthome.git"
   },
   "bugs": {
     "url": "https://github.com/joeyhage/homebridge-alexa-smarthome/issues"
